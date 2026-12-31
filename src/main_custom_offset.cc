@@ -60,7 +60,6 @@ struct EventBuffers {
   double fast_tdc = -1.0;
   int fast_cleanIndex = -1;
   int fast_rawIndex = -1;
-  bool fast_isPaired = false;
 
   // QA
   bool hasMultiHit = false;
@@ -77,7 +76,6 @@ struct EventBuffers {
 
     fast_ch = -1; fast_tdc = -1.0;
     fast_cleanIndex = -1; fast_rawIndex = -1;
-    fast_isPaired = false;
 
     hasMultiHit = false; nMultiHit = 0;
   }
@@ -258,11 +256,11 @@ static void FinalizeEvent(int evtnum, EventBuffers& ev) {
   }
   ev.isCoincidenceEvent = !pairedCh.empty();
 
-  // fastest (min calibrated tdc among CLEAN)
+  // Earliest paired clean hit by calibrated TDC.
   double bestT = std::numeric_limits<double>::max();
   int bestIdx = -1;
   for (size_t i = 0; i < ev.tdc_cali.size(); ++i) {
-    if (ev.tdc_cali[i] < bestT) {
+    if (ev.isPaired[i] && ev.tdc_cali[i] < bestT) {
       bestT = ev.tdc_cali[i];
       bestIdx = static_cast<int>(i);
     }
@@ -273,13 +271,11 @@ static void FinalizeEvent(int evtnum, EventBuffers& ev) {
     ev.fast_ch = ev.ch[bestIdx];
     ev.fast_tdc = ev.tdc_cali[bestIdx];
     ev.fast_rawIndex = ev.clean_rawIndex[bestIdx];
-    ev.fast_isPaired = (ev.isPaired[bestIdx] != 0);
   } else {
     ev.fast_cleanIndex = -1;
     ev.fast_ch = -1;
     ev.fast_tdc = -1.0;
     ev.fast_rawIndex = -1;
-    ev.fast_isPaired = false;
   }
 }
 
@@ -360,7 +356,6 @@ static int ProcessFile(const std::string& inFile, const std::string& outDir,
   tout.Branch("fast_tdc", &ev.fast_tdc);
   tout.Branch("fast_cleanIndex", &ev.fast_cleanIndex);
   tout.Branch("fast_rawIndex", &ev.fast_rawIndex);
-  tout.Branch("fast_isPaired", &ev.fast_isPaired);
 
   tout.Branch("hasMultiHit", &ev.hasMultiHit);
   tout.Branch("nMultiHit", &ev.nMultiHit);
